@@ -19,6 +19,12 @@
       "path": "./tools/reading-drill/"
     },
     {
+      "name": "Letters & Numbers",
+      "description": "Learn capital letters and numbers",
+      "emoji": "🔤",
+      "path": "./tools/letters-and-numbers/"
+    },
+    {
       "name": "Template Tool",
       "description": "Copy me to start a new tool",
       "emoji": "🧩",

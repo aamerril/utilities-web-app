@@ -1,5 +1,5 @@
 // Simple network-first service worker with offline fallback for shell files.
-const VERSION = "v17";
+const VERSION = "v18";
 const CACHE = `hub-${VERSION}`;
 const SHELL = [
   "./",
@@ -10,7 +10,10 @@ const SHELL = [
   "./manifest.webmanifest",
   "./tools/reading-drill/",
   "./tools/reading-drill/index.html",
-  "./tools/reading-drill/words.json"
+  "./tools/reading-drill/words.json",
+  "./tools/letters-and-numbers/",
+  "./tools/letters-and-numbers/index.html",
+  "./tools/letters-and-numbers/characters.json"
 ];
 
 self.addEventListener("install", (event) => {

@@ -19,6 +19,7 @@ pwa-hub/
 └── tools/
     ├── _template/          # Copy this to start a new tool
     ├── reading-drill/      # Full-screen reading practice
+    ├── letters-and-numbers/ # Single-character practice for younger kids
     └── wordle-helper/      # Example tool
 ```
 
@@ -35,6 +36,15 @@ pwa-hub/
 
 Edit `tools/reading-drill/words.json`, keeping one quoted word per line in the
 JSON array. Commit and push the change, then refresh the hub on the phone.
+
+### Update letters and numbers
+
+The Letters & Numbers tool starts with capital letters A-G and digits 1-9.
+It shows one character at a time in a fixed sans-serif font, shuffles each
+round, and supports the same tap and keyboard controls as Reading Drill.
+Edit `tools/letters-and-numbers/characters.json` to change the list, using one
+quoted capital letter or digit per entry. Commit and push, then refresh the hub.
+The tool and character list are cached for offline practice.
 
 ## Run locally
 
