@@ -258,6 +258,23 @@
       text-align: center;
     }
 
+    .confetti {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--cp-accent);
+    }
+    .confetti-piece:nth-child(3n + 2) { background: var(--cp-warning); }
+    .confetti-piece:nth-child(3n) { background: var(--cp-success); }
+
     .progress, .tap-hint {
       position: absolute;
       left: 50%;
@@ -357,6 +374,8 @@
     </section>
   </main>
 
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
   <script>
     const setupScreen = document.getElementById("setup");
     const drillScreen = document.getElementById("drill");
@@ -371,6 +390,7 @@
     const doneButton = document.getElementById("done");
     const characterElement = document.getElementById("character");
     const progressElement = document.getElementById("progress");
+    const confettiElement = document.getElementById("confetti");
 
     let sourceCharacters = [];
     let sessionCharacters = [];
@@ -409,6 +429,9 @@
     }
 
     function showOnly(screen) {
+      if (screen !== completeScreen) {
+        confettiElement.replaceChildren();
+      }
       setupScreen.hidden = screen !== setupScreen;
       drillScreen.hidden = screen !== drillScreen;
       completeScreen.hidden = screen !== completeScreen;
@@ -436,7 +459,36 @@
       renderCharacter();
     }
 
+    function burstConfetti() {
+      confettiElement.replaceChildren();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+
+      const bounds = characterElement.getBoundingClientRect();
+      const radius = Math.min(160, window.innerWidth * 0.35);
+      for (let index = 0; index < 18; index += 1) {
+        const piece = document.createElement("span");
+        piece.className = "confetti-piece";
+        piece.style.left = `${bounds.left + bounds.width / 2}px`;
+        piece.style.top = `${bounds.top + bounds.height / 2}px`;
+        confettiElement.appendChild(piece);
+
+        const angle = (index / 18) * Math.PI * 2;
+        const distance = radius * (0.6 + Math.random() * 0.4);
+        const animation = piece.animate([
+          { transform: "translate(-50%, -50%) scale(0.4)", opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance + 48}px)) rotate(${Math.random() * 540 - 270}deg)`,
+            opacity: 0
+          }
+        ], { duration: 650, easing: "cubic-bezier(0.15, 0.65, 0.35, 1)" });
+        animation.onfinish = () => piece.remove();
+      }
+    }
+
     function nextCharacter() {
+      burstConfetti();
       if (currentIndex === sessionCharacters.length - 1) {
         showOnly(completeScreen);
         againButton.focus({ preventScroll: true });

@@ -42,6 +42,8 @@ JSON array. Commit and push the change, then refresh the hub on the phone.
 The Letters & Numbers tool starts with capital letters A-G and digits 1-9.
 It shows one character at a time in a fixed sans-serif font, shuffles each
 round, and supports the same tap and keyboard controls as Reading Drill.
+Advancing celebrates with a short confetti burst from the character, including
+the final card. Confetti is skipped when reduced motion is enabled.
 Edit `tools/letters-and-numbers/characters.json` to change the list, using one
 quoted capital letter or digit per entry. Commit and push, then refresh the hub.
 The tool and character list are cached for offline practice.
