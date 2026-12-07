@@ -35,18 +35,35 @@ pwa-hub/
 ### Update the reading drill
 
 Edit `tools/reading-drill/words.json`, keeping one quoted word per line in the
-JSON array. Commit and push the change, then refresh the hub on the phone.
+JSON array with no duplicates, ignoring capitalization. The list includes
+common early-reader words inspired by classic children's books. Each round
+randomly samples up to 30 distinct words from the full list without replacement;
+Practice again draws a fresh random sample. If the list has fewer than 30 words,
+the round uses them all. Commit and push the change, then refresh the hub on the phone.
 
 ### Update letters and numbers
 
 The Letters & Numbers tool starts with capital letters A-G and digits 1-9.
 It shows one character at a time in a fixed sans-serif font, shuffles each
-round, and supports the same tap and keyboard controls as Reading Drill.
-Advancing celebrates with a short confetti burst from the character, including
-the final card. Confetti is skipped when reduced motion is enabled.
+round.
 Edit `tools/letters-and-numbers/characters.json` to change the list, using one
 quoted capital letter or digit per entry. Commit and push, then refresh the hub.
 The tool and character list are cached for offline practice.
+
+### Drill controls and results
+
+Both drills use white circular buttons at the bottom: a green check for Correct
+and a red X for Incorrect. Both advance; only Correct triggers colorful confetti,
+including on the final card. Back returns to the previous card. The right arrow
+key acts as Correct, the left arrow goes back, and Escape exits. Buttons also
+support Tab and Enter/Space. Confetti is skipped when reduced motion is enabled.
+
+The end screen shows correct and incorrect totals, counting each card once.
+Changing an answer after going back replaces that card's result. Starting a new
+round resets the totals.
+
+The drills share `tools/drill-feedback.css` and `tools/drill-feedback.js` for
+controls, confetti, and results; these files are also cached for offline use.
 
 ## Run locally
 

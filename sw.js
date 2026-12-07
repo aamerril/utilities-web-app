@@ -1,5 +1,5 @@
 // Simple network-first service worker with offline fallback for shell files.
-const VERSION = "v19";
+const VERSION = "v22";
 const CACHE = `hub-${VERSION}`;
 const SHELL = [
   "./",
@@ -8,6 +8,8 @@ const SHELL = [
   "./app.js",
   "./tools.json",
   "./manifest.webmanifest",
+  "./tools/drill-feedback.css",
+  "./tools/drill-feedback.js",
   "./tools/reading-drill/",
   "./tools/reading-drill/index.html",
   "./tools/reading-drill/words.json",

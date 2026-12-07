@@ -224,30 +224,12 @@
       background: color-mix(in srgb, var(--cp-warning) 24%, var(--cp-bg-elevated));
     }
 
-    .tap-zone {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 50%;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      cursor: pointer;
-    }
-    .tap-zone:focus-visible {
-      outline: 3px solid var(--cp-accent);
-      outline-offset: -6px;
-    }
-    .previous { left: 0; }
-    .next { right: 0; }
-
     .character-card {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
-      padding: max(72px, env(safe-area-inset-top)) 24px max(64px, env(safe-area-inset-bottom));
+      padding: max(72px, env(safe-area-inset-top)) 24px calc(120px + env(safe-area-inset-bottom));
       pointer-events: none;
     }
     .character {
@@ -258,24 +240,7 @@
       text-align: center;
     }
 
-    .confetti {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .confetti-piece {
-      position: absolute;
-      width: 8px;
-      height: 12px;
-      border-radius: 2px;
-      background: var(--cp-accent);
-    }
-    .confetti-piece:nth-child(3n + 2) { background: var(--cp-warning); }
-    .confetti-piece:nth-child(3n) { background: var(--cp-success); }
-
-    .progress, .tap-hint {
+    .progress {
       position: absolute;
       left: 50%;
       margin: 0;
@@ -294,7 +259,6 @@
       top: max(20px, env(safe-area-inset-top));
       font-weight: 700;
     }
-    .tap-hint { bottom: max(16px, env(safe-area-inset-bottom)); }
 
     .exit {
       position: absolute;
@@ -334,6 +298,7 @@
       color: var(--cp-text-muted);
     }
   </style>
+  <link rel="stylesheet" href="../drill-feedback.css" />
 </head>
 <body>
   <main id="setup" class="setup">
@@ -346,7 +311,7 @@
       </div>
       <p class="eyebrow">Little learner practice</p>
       <h1 id="title">Letters &amp; numbers</h1>
-      <p class="intro">Say each letter or number aloud! One big character at a time, mixed up each round. Tap the left side to go back or the right side for the next one.</p>
+      <p class="intro">Say each letter or number aloud! Tap the green check for correct or the red X for incorrect. Both show the next character. Tap Back to try the previous one again.</p>
       <p id="character-count" class="character-count" aria-live="polite">Loading characters...</p>
       <button id="start" class="primary" type="button" disabled>Let's play!</button>
       <p id="load-error" class="error" role="alert" hidden></p>
@@ -354,14 +319,20 @@
   </main>
 
   <main id="drill" class="drill" aria-label="Letters and numbers drill" hidden>
-    <button id="previous" class="tap-zone previous" type="button" aria-label="Previous character"></button>
-    <button id="next" class="tap-zone next" type="button" aria-label="Next character"></button>
+    <button id="previous" class="previous" type="button" aria-label="Previous character">&larr; Back</button>
     <div class="character-card" aria-live="polite" aria-atomic="true">
       <span id="character" class="character"></span>
     </div>
     <p id="progress" class="progress"></p>
     <button id="exit" class="exit" type="button" aria-label="End drill">&times;</button>
-    <p class="tap-hint" aria-hidden="true">&larr; Back&nbsp;&nbsp;&nbsp;&nbsp;Next &rarr;</p>
+    <div class="answer-controls" role="group" aria-label="Answer">
+      <button id="incorrect" class="answer-incorrect" type="button" aria-label="Incorrect" title="Incorrect">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18 M18 6 6 18" /></svg>
+      </button>
+      <button id="correct" class="answer-correct" type="button" aria-label="Correct" title="Correct">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg>
+      </button>
+    </div>
   </main>
 
   <main id="complete" class="complete" hidden>
@@ -369,6 +340,10 @@
       <div class="complete-mark" aria-hidden="true">&#9733;</div>
       <h2 id="complete-title">You're a star!</h2>
       <p>You practiced every letter and number. Great job!</p>
+      <dl id="answer-summary" class="answer-summary" aria-label="Answer summary">
+        <div><dt>Correct</dt><dd data-correct-count>0</dd></div>
+        <div><dt>Incorrect</dt><dd data-incorrect-count>0</dd></div>
+      </dl>
       <button id="again" class="primary" type="button">Play again</button>
       <button id="done" class="secondary" type="button">Back to Hub</button>
     </section>
@@ -376,6 +351,7 @@
 
   <div id="confetti" class="confetti" aria-hidden="true"></div>
 
+  <script src="../drill-feedback.js"></script>
   <script>
     const setupScreen = document.getElementById("setup");
     const drillScreen = document.getElementById("drill");
@@ -384,13 +360,15 @@
     const loadError = document.getElementById("load-error");
     const startButton = document.getElementById("start");
     const previousButton = document.getElementById("previous");
-    const nextButton = document.getElementById("next");
+    const incorrectButton = document.getElementById("incorrect");
+    const correctButton = document.getElementById("correct");
     const exitButton = document.getElementById("exit");
     const againButton = document.getElementById("again");
     const doneButton = document.getElementById("done");
     const characterElement = document.getElementById("character");
     const progressElement = document.getElementById("progress");
     const confettiElement = document.getElementById("confetti");
+    const feedback = new DrillFeedback(characterElement, confettiElement, document.getElementById("answer-summary"));
 
     let sourceCharacters = [];
     let sessionCharacters = [];
@@ -430,7 +408,7 @@
 
     function showOnly(screen) {
       if (screen !== completeScreen) {
-        confettiElement.replaceChildren();
+        feedback.clear();
       }
       setupScreen.hidden = screen !== setupScreen;
       drillScreen.hidden = screen !== drillScreen;
@@ -439,10 +417,11 @@
 
     function startDrill() {
       sessionCharacters = shuffled(sourceCharacters);
+      feedback.reset();
       currentIndex = 0;
       showOnly(drillScreen);
       renderCharacter();
-      nextButton.focus({ preventScroll: true });
+      correctButton.focus({ preventScroll: true });
     }
 
     function renderCharacter() {
@@ -452,6 +431,7 @@
     }
 
     function previousCharacter() {
+      feedback.clear();
       if (currentIndex === 0) {
         return;
       }
@@ -459,36 +439,8 @@
       renderCharacter();
     }
 
-    function burstConfetti() {
-      confettiElement.replaceChildren();
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        return;
-      }
-
-      const bounds = characterElement.getBoundingClientRect();
-      const radius = Math.min(160, window.innerWidth * 0.35);
-      for (let index = 0; index < 18; index += 1) {
-        const piece = document.createElement("span");
-        piece.className = "confetti-piece";
-        piece.style.left = `${bounds.left + bounds.width / 2}px`;
-        piece.style.top = `${bounds.top + bounds.height / 2}px`;
-        confettiElement.appendChild(piece);
-
-        const angle = (index / 18) * Math.PI * 2;
-        const distance = radius * (0.6 + Math.random() * 0.4);
-        const animation = piece.animate([
-          { transform: "translate(-50%, -50%) scale(0.4)", opacity: 1 },
-          {
-            transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance + 48}px)) rotate(${Math.random() * 540 - 270}deg)`,
-            opacity: 0
-          }
-        ], { duration: 650, easing: "cubic-bezier(0.15, 0.65, 0.35, 1)" });
-        animation.onfinish = () => piece.remove();
-      }
-    }
-
-    function nextCharacter() {
-      burstConfetti();
+    function nextCharacter(correct) {
+      feedback.record(currentIndex, correct);
       if (currentIndex === sessionCharacters.length - 1) {
         showOnly(completeScreen);
         againButton.focus({ preventScroll: true });
@@ -505,7 +457,8 @@
 
     startButton.addEventListener("click", startDrill);
     previousButton.addEventListener("click", previousCharacter);
-    nextButton.addEventListener("click", nextCharacter);
+    incorrectButton.addEventListener("click", () => nextCharacter(false));
+    correctButton.addEventListener("click", () => nextCharacter(true));
     exitButton.addEventListener("click", endDrill);
     againButton.addEventListener("click", startDrill);
     doneButton.addEventListener("click", () => {
@@ -521,7 +474,7 @@
         previousCharacter();
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        nextCharacter();
+        nextCharacter(true);
       } else if (event.key === "Escape") {
         endDrill();
       }

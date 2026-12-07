@@ -293,37 +293,12 @@
       background: color-mix(in srgb, var(--cp-warning) 15%, var(--cp-bg-elevated));
     }
 
-    .tap-zone {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 50%;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      cursor: pointer;
-    }
-
-    .tap-zone:focus-visible {
-      outline: 3px solid var(--cp-accent);
-      outline-offset: -6px;
-    }
-
-    .previous {
-      left: 0;
-    }
-
-    .next {
-      right: 0;
-    }
-
     .word-card {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
-      padding: max(72px, env(safe-area-inset-top)) 24px max(64px, env(safe-area-inset-bottom));
+      padding: max(72px, env(safe-area-inset-top)) 24px calc(120px + env(safe-area-inset-bottom));
       pointer-events: none;
     }
 
@@ -365,24 +340,6 @@
       color: var(--cp-text);
       font-size: 1.5rem;
       cursor: pointer;
-    }
-
-    .tap-hint {
-      position: absolute;
-      right: auto;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      left: 50%;
-      margin: 0;
-      padding: 7px 12px;
-      border: 1px solid var(--cp-border);
-      border-radius: 0.625rem;
-      background: var(--cp-panel);
-      color: var(--cp-text-soft);
-      font-size: 0.85rem;
-      text-align: center;
-      transform: translateX(-50%);
-      pointer-events: none;
-      white-space: nowrap;
     }
 
     .complete {
@@ -461,6 +418,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../drill-feedback.css" />
 </head>
 <body>
   <main id="setup" class="setup">
@@ -473,7 +431,7 @@
       </div>
       <p class="eyebrow">Little word practice</p>
       <h1 id="title">Ready to read?</h1>
-      <p class="intro">Read each word aloud. Words and letter styles change each round. Tap the left side to go back or the right side to continue.</p>
+      <p class="intro">Read each word aloud. Practice up to 30 randomly chosen words each round, with changing letter styles. Tap the green check for correct or the red X for incorrect. Both show the next word. Tap Back to try the previous one again.</p>
       <p id="word-count" class="word-count" aria-live="polite">Loading words...</p>
       <button id="start" class="primary" type="button" disabled>Start drill</button>
       <p id="load-error" class="error" role="alert" hidden></p>
@@ -481,14 +439,20 @@
   </main>
 
   <main id="drill" class="drill" aria-label="Reading drill" hidden>
-    <button id="previous" class="tap-zone previous" type="button" aria-label="Previous word"></button>
-    <button id="next" class="tap-zone next" type="button" aria-label="Next word"></button>
+    <button id="previous" class="previous" type="button" aria-label="Previous word">&larr; Back</button>
     <div class="word-card" aria-live="polite">
       <span id="word" class="word"></span>
     </div>
     <p id="progress" class="progress"></p>
     <button id="exit" class="exit" type="button" aria-label="End drill">&times;</button>
-    <p class="tap-hint" aria-hidden="true">&larr; Back&nbsp;&nbsp;&nbsp;&nbsp;Next &rarr;</p>
+    <div class="answer-controls" role="group" aria-label="Answer">
+      <button id="incorrect" class="answer-incorrect" type="button" aria-label="Incorrect" title="Incorrect">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18 M18 6 6 18" /></svg>
+      </button>
+      <button id="correct" class="answer-correct" type="button" aria-label="Correct" title="Correct">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg>
+      </button>
+    </div>
   </main>
 
   <main id="complete" class="complete" hidden>
@@ -499,11 +463,18 @@
       <p class="complete-mark" aria-hidden="true">&#10003;</p>
       <h2 id="complete-title">Great job!</h2>
       <p>You finished every word.</p>
+      <dl id="answer-summary" class="answer-summary" aria-label="Answer summary">
+        <div><dt>Correct</dt><dd data-correct-count>0</dd></div>
+        <div><dt>Incorrect</dt><dd data-incorrect-count>0</dd></div>
+      </dl>
       <button id="again" class="primary" type="button">Practice again</button>
       <button id="done" class="secondary" type="button">Back to Hub</button>
     </section>
   </main>
 
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <script src="../drill-feedback.js"></script>
   <script>
     const stylePool = [
       { family: "-apple-system, BlinkMacSystemFont, sans-serif", weight: "500", spacing: "0" },
@@ -522,12 +493,14 @@
     const loadError = document.getElementById("load-error");
     const startButton = document.getElementById("start");
     const previousButton = document.getElementById("previous");
-    const nextButton = document.getElementById("next");
+    const incorrectButton = document.getElementById("incorrect");
+    const correctButton = document.getElementById("correct");
     const exitButton = document.getElementById("exit");
     const againButton = document.getElementById("again");
     const doneButton = document.getElementById("done");
     const wordElement = document.getElementById("word");
     const progressElement = document.getElementById("progress");
+    const feedback = new DrillFeedback(wordElement, document.getElementById("confetti"), document.getElementById("answer-summary"));
 
     let sourceWords = [];
     let sessionWords = [];
@@ -580,18 +553,22 @@
     }
 
     function showOnly(screen) {
+      if (screen !== completeScreen) {
+        feedback.clear();
+      }
       setupScreen.hidden = screen !== setupScreen;
       drillScreen.hidden = screen !== drillScreen;
       completeScreen.hidden = screen !== completeScreen;
     }
 
     function startDrill() {
-      sessionWords = shuffled(sourceWords);
+      sessionWords = shuffled(sourceWords).slice(0, 30);
       sessionStyles = createStyleAssignments(sessionWords.length);
+      feedback.reset();
       currentIndex = 0;
       showOnly(drillScreen);
       renderWord();
-      nextButton.focus({ preventScroll: true });
+      correctButton.focus({ preventScroll: true });
     }
 
     function formatWord(word, index) {
@@ -622,6 +599,7 @@
     }
 
     function previousWord() {
+      feedback.clear();
       if (currentIndex === 0) {
         return;
       }
@@ -629,7 +607,8 @@
       renderWord();
     }
 
-    function nextWord() {
+    function nextWord(correct) {
+      feedback.record(currentIndex, correct);
       if (currentIndex === sessionWords.length - 1) {
         showOnly(completeScreen);
         againButton.focus({ preventScroll: true });
@@ -646,7 +625,8 @@
 
     startButton.addEventListener("click", startDrill);
     previousButton.addEventListener("click", previousWord);
-    nextButton.addEventListener("click", nextWord);
+    incorrectButton.addEventListener("click", () => nextWord(false));
+    correctButton.addEventListener("click", () => nextWord(true));
     exitButton.addEventListener("click", endDrill);
     againButton.addEventListener("click", startDrill);
     doneButton.addEventListener("click", () => {
@@ -662,7 +642,7 @@
         previousWord();
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        nextWord();
+        nextWord(true);
       } else if (event.key === "Escape") {
         endDrill();
       }

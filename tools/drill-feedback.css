@@ -1,0 +1,103 @@
+:root {
+  --cp-answer-surface: #ffffff;
+  --cp-answer-success: #16a34a;
+  --cp-answer-danger: #dc2626;
+}
+
+.previous {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cp-border);
+  border-radius: 0.625rem;
+  background: var(--cp-panel);
+  color: var(--cp-text);
+  cursor: pointer;
+}
+
+.previous:focus-visible, .answer-controls button:focus-visible {
+  outline: 3px solid var(--cp-accent);
+  outline-offset: 3px;
+}
+
+.answer-controls {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+}
+
+.answer-controls button {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  padding: 16px;
+  place-items: center;
+  border: 2px solid var(--cp-border);
+  border-radius: 50%;
+  background: var(--cp-answer-surface);
+  cursor: pointer;
+}
+
+.answer-controls button:hover {
+  border-color: currentColor;
+}
+
+.answer-controls svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.answer-incorrect { color: var(--cp-answer-danger); }
+.answer-correct { color: var(--cp-answer-success); }
+
+.answer-summary {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin: 24px 0;
+}
+
+.answer-summary dt {
+  color: var(--cp-text-muted);
+  font-weight: 600;
+}
+
+.answer-summary dd {
+  margin: 8px 0 0;
+  color: var(--cp-text);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--cp-accent);
+}
+
+.confetti-piece:nth-child(5n + 2) { background: var(--cp-warning); }
+.confetti-piece:nth-child(5n + 3) { background: var(--cp-success); }
+.confetti-piece:nth-child(5n + 4) { background: var(--cp-link); }
+.confetti-piece:nth-child(5n) { background: var(--cp-accent-hover); }
+.confetti-piece:nth-child(even) { border-radius: 50%; }
