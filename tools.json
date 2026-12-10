@@ -19,8 +19,8 @@
       "path": "./tools/reading-drill/"
     },
     {
-      "name": "Letters & Numbers",
-      "description": "Learn capital letters and numbers",
+      "name": "Letters, Numbers & Shapes",
+      "description": "Practice letters, numbers, or colorful shapes",
       "emoji": "🔤",
       "path": "./tools/letters-and-numbers/"
     },

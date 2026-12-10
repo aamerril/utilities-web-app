@@ -43,12 +43,14 @@ the round uses them all. Commit and push the change, then refresh the hub on the
 
 ### Update letters and numbers
 
-The Letters & Numbers tool starts with capital letters A-G and digits 1-9.
-It shows one character at a time in a fixed sans-serif font, shuffles each
-round.
+The Letters, Numbers & Shapes tool opens with colorful ABC, 123, and square
+buttons. Pick one to practice only that topic: capital letters A-G, digits 1-9,
+or five colorful shapes (square, triangle, circle, rectangle, and star).
+It shows one card at a time and shuffles each round. Play again repeats the
+selected topic; Choose another topic returns to the picker.
 Edit `tools/letters-and-numbers/characters.json` to change the list, using one
 quoted capital letter or digit per entry. Commit and push, then refresh the hub.
-The tool and character list are cached for offline practice.
+The tool, shapes, and character list are cached for offline practice.
 
 ### Drill controls and results
 

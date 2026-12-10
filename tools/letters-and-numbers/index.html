@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>Letters &amp; Numbers</title>
+  <title>Letters, Numbers &amp; Shapes</title>
   <script>
     (() => {
       const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
@@ -119,26 +119,36 @@
       background: var(--cp-panel-strong);
     }
 
-    .letter-play {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .letter-tile {
+    .topic-picker {
       display: grid;
-      width: 52px;
-      height: 52px;
-      place-items: center;
-      border: 1px solid var(--cp-border);
-      border-radius: 0.625rem;
-      background: color-mix(in srgb, var(--cp-warning) 30%, var(--cp-surface));
-      font-size: 1.75rem;
-      font-weight: 700;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 24px;
     }
 
-    .letter-tile:nth-child(2) {
-      background: color-mix(in srgb, var(--cp-accent) 18%, var(--cp-surface));
+    .topic-button {
+      display: grid;
+      min-height: 104px;
+      padding: 12px 4px;
+      place-items: center;
+      border: 2px solid currentColor;
+      border-radius: 0.625rem;
+      background: color-mix(in srgb, currentColor 14%, var(--cp-surface));
+      color: var(--cp-accent);
+      font-size: clamp(1.25rem, 6vw, 2.5rem);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .topic-button[data-topic="numbers"] { color: var(--cp-link); }
+    .topic-button[data-topic="shapes"] { color: var(--cp-success); }
+    .topic-button svg { width: 48px; height: 48px; fill: currentColor; }
+    .topic-button:hover:not(:disabled) {
+      background: color-mix(in srgb, currentColor 24%, var(--cp-surface));
+    }
+    .topic-button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .topic-button:focus-visible {
+      outline: 3px solid var(--cp-text);
+      outline-offset: 4px;
     }
 
     .eyebrow {
@@ -239,6 +249,11 @@
       line-height: 1;
       text-align: center;
     }
+    .character svg {
+      display: block;
+      width: clamp(64px, min(64vw, 48dvh), 360px);
+      height: clamp(64px, min(64vw, 48dvh), 360px);
+    }
 
     .progress {
       position: absolute;
@@ -304,22 +319,21 @@
   <main id="setup" class="setup">
     <a class="back-link" href="../../">&larr; Hub</a>
     <section class="panel" aria-labelledby="title">
-      <div class="letter-play" aria-hidden="true">
-        <span class="letter-tile">A</span>
-        <span class="letter-tile">B</span>
-        <span class="letter-tile">1</span>
-      </div>
       <p class="eyebrow">Little learner practice</p>
-      <h1 id="title">Letters &amp; numbers</h1>
-      <p class="intro">Say each letter or number aloud! Tap the green check for correct or the red X for incorrect. Both show the next character. Tap Back to try the previous one again.</p>
+      <h1 id="title">Letters, numbers &amp; shapes</h1>
+      <p class="intro">Pick what to practice! Say each letter, number, or shape aloud. Tap the green check for correct or the red X for incorrect. Both show the next card. Tap Back to try the previous one again.</p>
+      <div class="topic-picker" role="group" aria-label="Choose a topic">
+        <button class="topic-button" data-topic="letters" type="button" aria-label="Practice letters" disabled><span aria-hidden="true">ABC</span></button>
+        <button class="topic-button" data-topic="numbers" type="button" aria-label="Practice numbers" disabled><span aria-hidden="true">123</span></button>
+        <button class="topic-button" data-topic="shapes" type="button" aria-label="Practice shapes"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" /></svg></button>
+      </div>
       <p id="character-count" class="character-count" aria-live="polite">Loading characters...</p>
-      <button id="start" class="primary" type="button" disabled>Let's play!</button>
       <p id="load-error" class="error" role="alert" hidden></p>
     </section>
   </main>
 
-  <main id="drill" class="drill" aria-label="Letters and numbers drill" hidden>
-    <button id="previous" class="previous" type="button" aria-label="Previous character">&larr; Back</button>
+  <main id="drill" class="drill" aria-label="Practice drill" hidden>
+    <button id="previous" class="previous" type="button" aria-label="Previous card">&larr; Back</button>
     <div class="character-card" aria-live="polite" aria-atomic="true">
       <span id="character" class="character"></span>
     </div>
@@ -339,12 +353,13 @@
     <section class="panel" aria-labelledby="complete-title">
       <div class="complete-mark" aria-hidden="true">&#9733;</div>
       <h2 id="complete-title">You're a star!</h2>
-      <p>You practiced every letter and number. Great job!</p>
+      <p id="complete-message"></p>
       <dl id="answer-summary" class="answer-summary" aria-label="Answer summary">
         <div><dt>Correct</dt><dd data-correct-count>0</dd></div>
         <div><dt>Incorrect</dt><dd data-incorrect-count>0</dd></div>
       </dl>
       <button id="again" class="primary" type="button">Play again</button>
+      <button id="choose-topic" class="secondary" type="button">Choose another topic</button>
       <button id="done" class="secondary" type="button">Back to Hub</button>
     </section>
   </main>
@@ -358,7 +373,9 @@
     const completeScreen = document.getElementById("complete");
     const characterCount = document.getElementById("character-count");
     const loadError = document.getElementById("load-error");
-    const startButton = document.getElementById("start");
+    const topicButtons = [...document.querySelectorAll("[data-topic]")];
+    const chooseTopicButton = document.getElementById("choose-topic");
+    const completeMessage = document.getElementById("complete-message");
     const previousButton = document.getElementById("previous");
     const incorrectButton = document.getElementById("incorrect");
     const correctButton = document.getElementById("correct");
@@ -370,7 +387,16 @@
     const confettiElement = document.getElementById("confetti");
     const feedback = new DrillFeedback(characterElement, confettiElement, document.getElementById("answer-summary"));
 
-    let sourceCharacters = [];
+    const shapes = {
+      square: { tag: "rect", attributes: { x: 15, y: 15, width: 70, height: 70 }, color: "--cp-link" },
+      triangle: { tag: "polygon", attributes: { points: "50,10 95,90 5,90" }, color: "--cp-success" },
+      circle: { tag: "circle", attributes: { cx: 50, cy: 50, r: 42 }, color: "--cp-accent" },
+      rectangle: { tag: "rect", attributes: { x: 5, y: 25, width: 90, height: 50 }, color: "--cp-accent-hover" },
+      star: { tag: "polygon", attributes: { points: "50,5 63,35 96,38 71,60 79,93 50,76 21,93 29,60 4,38 37,35" }, color: "--cp-warning" }
+    };
+    const topics = { letters: [], numbers: [], shapes: Object.keys(shapes) };
+    const topicNames = { letters: "letter", numbers: "number", shapes: "shape" };
+    let selectedTopic = null;
     let sessionCharacters = [];
     let currentIndex = 0;
 
@@ -387,13 +413,16 @@
           throw new Error("characters.json must contain a non-empty list of single capital letters or digits.");
         }
 
-        sourceCharacters = characters;
-        characterCount.textContent = `${sourceCharacters.length} letters and numbers ready`;
-        startButton.disabled = false;
+        topics.letters = characters.filter((character) => /^[A-Z]$/.test(character));
+        topics.numbers = characters.filter((character) => /^[0-9]$/.test(character));
+        topicButtons.forEach((button) => {
+          button.disabled = topics[button.dataset.topic].length === 0;
+        });
+        characterCount.textContent = `${topics.letters.length} letters, ${topics.numbers.length} numbers, ${topics.shapes.length} shapes ready`;
       } catch (error) {
         loadError.textContent = error instanceof Error ? error.message : "The character list could not be loaded.";
         loadError.hidden = false;
-        characterCount.textContent = "No characters available";
+        characterCount.textContent = "Letters and numbers unavailable. 5 shapes ready!";
       }
     }
 
@@ -416,7 +445,9 @@
     }
 
     function startDrill() {
-      sessionCharacters = shuffled(sourceCharacters);
+      sessionCharacters = shuffled(topics[selectedTopic]);
+      drillScreen.setAttribute("aria-label", `${selectedTopic} drill`);
+      completeMessage.textContent = `You practiced every ${topicNames[selectedTopic]}. Great job!`;
       feedback.reset();
       currentIndex = 0;
       showOnly(drillScreen);
@@ -426,7 +457,21 @@
 
     function renderCharacter() {
       drillScreen.dataset.tone = currentIndex % 2 === 0 ? "rose" : "sun";
-      characterElement.textContent = sessionCharacters[currentIndex];
+      const character = sessionCharacters[currentIndex];
+      if (selectedTopic === "shapes") {
+        const shape = shapes[character];
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", character);
+        const geometry = document.createElementNS("http://www.w3.org/2000/svg", shape.tag);
+        Object.entries(shape.attributes).forEach(([name, value]) => geometry.setAttribute(name, value));
+        geometry.style.fill = `var(${shape.color})`;
+        svg.appendChild(geometry);
+        characterElement.replaceChildren(svg);
+      } else {
+        characterElement.textContent = character;
+      }
       progressElement.textContent = `${currentIndex + 1} of ${sessionCharacters.length}`;
     }
 
@@ -452,15 +497,21 @@
 
     function endDrill() {
       showOnly(setupScreen);
-      startButton.focus({ preventScroll: true });
+      topicButtons.find((button) => button.dataset.topic === selectedTopic).focus({ preventScroll: true });
     }
 
-    startButton.addEventListener("click", startDrill);
+    topicButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedTopic = button.dataset.topic;
+        startDrill();
+      });
+    });
     previousButton.addEventListener("click", previousCharacter);
     incorrectButton.addEventListener("click", () => nextCharacter(false));
     correctButton.addEventListener("click", () => nextCharacter(true));
     exitButton.addEventListener("click", endDrill);
     againButton.addEventListener("click", startDrill);
+    chooseTopicButton.addEventListener("click", endDrill);
     doneButton.addEventListener("click", () => {
       window.location.href = "../../";
     });
